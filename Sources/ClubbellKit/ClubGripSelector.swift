@@ -97,7 +97,14 @@ public struct ClubGripSelector: View {
     private var clubBinding: Binding<Int> {
         Binding(
             get: { catalog.firstIndex(of: selection.dimensions) ?? 0 },
-            set: { selection.dimensions = catalog[$0]; selection.clampGrip() }
+            // One write: two (`dimensions =` then `clampGrip()`) let the
+            // second read a stale copy and put the old club back on macOS.
+            set: { i in
+                var s = selection
+                s.dimensions = catalog[i]
+                s.clampGrip()
+                selection = s
+            }
         )
     }
 }
